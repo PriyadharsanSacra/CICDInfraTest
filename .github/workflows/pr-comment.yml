@@ -1,0 +1,48 @@
+name: PR Notifications
+
+on:
+  pull_request:
+    types:
+      - opened
+      - closed
+
+permissions:
+  pull-requests: write
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Comment when PR is opened
+        if: github.event.action == 'opened'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body: `👋 Thanks @${context.payload.pull_request.user.login} for opening this pull request!
+
+              A maintainer will review it soon.
+              Please ensure:
+              - ✅ CI passes
+              - ✅ Commit messages follow project guidelines
+              - ✅ Documentation is updated if needed`
+            })
+
+      - name: Comment when PR is merged
+        if: github.event.action == 'closed' && github.event.pull_request.merged == true
+        uses: actions/github-script@v8
+        with:
+          script: |
+            github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body: `🎉 Congratulations @${context.payload.pull_request.user.login}!
+
+              Your pull request has been merged.
+              Thank you for your contribution! 🚀`
+            })
